@@ -37,3 +37,4 @@ initializeCloudSync().finally(renderApp)
 import './ika-judge-fast-entry.css'
 import './club-complete-dark.css'
 import './ika-tv-broadcast-2026.css'
+import './ranking-medals-layout-fix.css'

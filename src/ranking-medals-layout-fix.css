@@ -1,0 +1,114 @@
+/* IKA Poland: większe liczby medali i wyraźnie oddzielone kolumny w klasyfikacji. */
+
+.ranking-page .ranking-table {
+  width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
+.ranking-page .ranking-table th,
+.ranking-page .ranking-table td {
+  vertical-align: middle !important;
+}
+
+/* Szerokości kolumn */
+.ranking-page .ranking-table th:nth-child(1),
+.ranking-page .ranking-table td:nth-child(1) {
+  width: 110px !important;
+}
+
+.ranking-page .ranking-table th:nth-child(2),
+.ranking-page .ranking-table td:nth-child(2) {
+  width: auto !important;
+}
+
+.ranking-page .ranking-table th:nth-child(3),
+.ranking-page .ranking-table th:nth-child(4),
+.ranking-page .ranking-table th:nth-child(5),
+.ranking-page .ranking-table td:nth-child(3),
+.ranking-page .ranking-table td:nth-child(4),
+.ranking-page .ranking-table td:nth-child(5) {
+  width: 190px !important;
+  min-width: 190px !important;
+  text-align: center !important;
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+}
+
+/* Nagłówki medali */
+.ranking-page .ranking-table thead th:nth-child(3),
+.ranking-page .ranking-table thead th:nth-child(4),
+.ranking-page .ranking-table thead th:nth-child(5) {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Kolumny medali - wyraźniejsze oddzielenie */
+.ranking-page .ranking-table thead th:nth-child(3),
+.ranking-page .ranking-table tbody td:nth-child(3) {
+  border-left: 1px solid rgba(243, 215, 120, 0.40) !important;
+  background: linear-gradient(180deg, rgba(243, 215, 120, 0.07), rgba(243, 215, 120, 0.03)) !important;
+}
+
+.ranking-page .ranking-table thead th:nth-child(4),
+.ranking-page .ranking-table tbody td:nth-child(4) {
+  border-left: 1px solid rgba(217, 221, 226, 0.40) !important;
+  background: linear-gradient(180deg, rgba(217, 221, 226, 0.07), rgba(217, 221, 226, 0.03)) !important;
+}
+
+.ranking-page .ranking-table thead th:nth-child(5),
+.ranking-page .ranking-table tbody td:nth-child(5) {
+  border-left: 1px solid rgba(214, 160, 108, 0.40) !important;
+  background: linear-gradient(180deg, rgba(214, 160, 108, 0.07), rgba(214, 160, 108, 0.03)) !important;
+}
+
+/* Większe liczby medali */
+.ranking-page .ranking-table tbody td:nth-child(3),
+.ranking-page .ranking-table tbody td:nth-child(4),
+.ranking-page .ranking-table tbody td:nth-child(5) {
+  font-size: 34px !important;
+  line-height: 1 !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.01em !important;
+  color: #ffffff !important;
+  padding-top: 22px !important;
+  padding-bottom: 22px !important;
+}
+
+/* Gdy liczba jest owinięta w span/div/badge */
+.ranking-page .ranking-table tbody td:nth-child(3) > *,
+.ranking-page .ranking-table tbody td:nth-child(4) > *,
+.ranking-page .ranking-table tbody td:nth-child(5) > * {
+  font-size: inherit !important;
+  line-height: inherit !important;
+  font-weight: inherit !important;
+}
+
+/* Delikatne pionowe separatory także w wierszach */
+.ranking-page .ranking-table tbody tr td:nth-child(3),
+.ranking-page .ranking-table tbody tr td:nth-child(4),
+.ranking-page .ranking-table tbody tr td:nth-child(5) {
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+/* Lepsza czytelność na mniejszych ekranach */
+@media (max-width: 1200px) {
+  .ranking-page .ranking-table th:nth-child(3),
+  .ranking-page .ranking-table th:nth-child(4),
+  .ranking-page .ranking-table th:nth-child(5),
+  .ranking-page .ranking-table td:nth-child(3),
+  .ranking-page .ranking-table td:nth-child(4),
+  .ranking-page .ranking-table td:nth-child(5) {
+    width: 150px !important;
+    min-width: 150px !important;
+  }
+
+  .ranking-page .ranking-table tbody td:nth-child(3),
+  .ranking-page .ranking-table tbody td:nth-child(4),
+  .ranking-page .ranking-table tbody td:nth-child(5) {
+    font-size: 28px !important;
+  }
+}
