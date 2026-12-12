@@ -15,7 +15,7 @@ function RankingTable({ type, rows, getClub }) {
   }
   return (
     <div className="table-wrap ranking-table-wrap">
-      <table className="ranking-table">
+      <table className={`ranking-table ranking-table--${isClub ? 'clubs' : 'athletes'}`}>
         <thead><tr><th>Miejsce</th><th>{isClub ? 'Klub' : 'Zawodnik'}</th>{!isClub && <th>Klub</th>}{isClub ? <><th>🥇 Złote</th><th>🥈 Srebrne</th><th>🥉 Brązowe</th></> : <><th>Medale</th><th>Punkty</th></>}</tr></thead>
         <tbody>
           {rows.map((row) => (
