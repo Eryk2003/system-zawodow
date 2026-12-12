@@ -4,12 +4,77 @@ import { PublicHeader, StatusBadge } from '../components/Layout'
 import AthleteAvatar from '../components/AthleteAvatar'
 import { db } from '../lib/demoStore'
 
-const etaText = (entry) => {
-  if (entry.liveStatus === 'active') return 'start teraz'
-  if (!Number.isFinite(entry.etaMinutes)) return ''
-  if (entry.etaMinutes <= 0) return 'za chwilę'
-  if (entry.etaMinutes === 1) return 'za około 1 minutę'
-  return `za około ${entry.etaMinutes} min`
+// IKA-PARENT-RELATIVE-START-V1-20261212
+// Widok publiczny: liczba minut do startu bez sekund. Bez dodatkowych zapytan do Supabase.
+const localDateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+const plannedHour = (entry) => {
+  const value = String(entry.estimatedStart || '').trim()
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(value)
+  return match && Number(match[1]) < 24 && Number(match[2]) < 60
+    ? `${match[1].padStart(2, '0')}:${match[2]}` : ''
+}
+
+const relativeMinutes = (raw) => {
+  const minutes = Math.max(0, Math.ceil(Number(raw)))
+  if (minutes <= 1) return 'za chwilę'
+  if (minutes >= 1440) {
+    const days = Math.floor(minutes / 1440)
+    const suffix = days === 1 ? 'dzień' : days % 10 >= 2 && days % 10 <= 4 && (days % 100 < 12 || days % 100 > 14) ? 'dni' : 'dni'
+    const hours = Math.floor((minutes % 1440) / 60)
+    return `za ${days} ${suffix}${hours ? ` ${hours} godz.` : ''}`
+  }
+  if (minutes >= 60) {
+    const hours = Math.floor(minutes / 60)
+    const mins = minutes % 60
+    return `za ${hours} godz.${mins ? ` ${mins} min` : ''}`
+  }
+  return `za ${minutes} min`
+}
+
+const startPresentation = (entry, tournament, now = new Date()) => {
+  if (entry.liveStatus === 'done') return { main: 'Zakończono', detail: '' }
+  if (entry.liveStatus === 'active') return { main: 'TRWA TERAZ', detail: 'Start w toku' }
+
+  const planned = plannedHour(entry)
+  const date = String(tournament?.date || '').slice(0, 10)
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date)
+  const today = localDateKey(now)
+  const fights = Number.isInteger(entry.fightsRemaining) && entry.fightsRemaining >= 0
+    ? entry.fightsRemaining : null
+  const fightsInfo = fights === null ? '' : fights === 0 ? 'następny start w kolejce'
+    : `${fights} ${fights === 1 ? 'walka' : fights % 10 >= 2 && fights % 10 <= 4 && (fights % 100 < 12 || fights % 100 > 14) ? 'walki' : 'walk'} przed startem`
+
+  if (validDate && date < today) return { main: 'Termin minął', detail: planned ? `Plan: ${planned}` : '' }
+  if (validDate && date > today) {
+    if (!planned) return { main: 'Czas nieustalony', detail: 'Harmonogram w przygotowaniu' }
+    const [hours, minutes] = planned.split(':').map(Number)
+    const [year, month, day] = date.split('-').map(Number)
+    const start = new Date(year, month - 1, day, hours, minutes).getTime()
+    return { main: relativeMinutes((start - now.getTime()) / 60000), detail: `Plan: ${planned}` }
+  }
+
+  const eta = entry.etaMinutes
+  const plannedStamp = validDate && planned
+    ? new Date(...date.split('-').map((v, index) => Number(v) - (index === 1 ? 1 : 0)), ...planned.split(':').map(Number)).getTime()
+    : NaN
+  const plannedPassed = Number.isFinite(plannedStamp) && plannedStamp < now.getTime() - 60000
+  if (Number.isFinite(eta) && eta > 0) {
+    return { main: relativeMinutes(eta), detail: fightsInfo || (planned ? `Plan: ${planned}` : 'Czas orientacyjny') }
+  }
+  if (fights === 0) return { main: 'Następny start', detail: plannedPassed ? 'Planowana godzina minęła' : 'Oczekiwanie na wywołanie' }
+  if (plannedPassed) return { main: 'Start opóźniony', detail: fightsInfo || `Plan: ${planned}` }
+  if (Number.isFinite(eta) && eta === 0) return { main: 'za chwilę', detail: fightsInfo || 'Czas orientacyjny' }
+  return { main: 'Czas nieustalony', detail: fightsInfo || (planned ? `Plan: ${planned}` : 'Harmonogram w przygotowaniu') }
+}
+
+function RelativeStart({ entry, tournament }) {
+  const result = startPresentation(entry, tournament)
+  return <>
+    <small>Do startu</small>
+    <strong style={{ fontSize: 'clamp(16px, 1.35vw, 23px)', lineHeight: 1.16, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{result.main}</strong>
+    {result.detail && <b className="eta-minutes">{result.detail}</b>}
+  </>
 }
 
 export default function ParentLookup() {
@@ -73,7 +138,7 @@ export default function ParentLookup() {
         <section className="lookup-hero">
           <span className="eyebrow">Informacja na żywo</span>
           <h1>Sprawdź start zawodnika</h1>
-          <p>{directAthleteId ? 'Kod QR otworzył bezpośredni podgląd zawodnika. Poniżej zobaczysz wszystkie jego konkurencje, tatami i aktualne szacunki startu.' : 'Wpisz imię, nazwisko albo ich fragment. System pokaże tatami, przewidywaną godzinę oraz ile minut zostało do szacowanego startu.'}</p>
+          <p>{directAthleteId ? 'Kod QR otworzył bezpośredni podgląd zawodnika. Poniżej zobaczysz wszystkie jego konkurencje, tatami i aktualne szacunki startu.' : 'Wpisz imię, nazwisko albo ich fragment. System pokaże tatami i orientacyjny czas do rozpoczęcia startu.'}</p>
           {!directAthleteId && <form className="lookup-form" onSubmit={submit}>
             <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Imię lub nazwisko zawodnika" />
             <button className="btn btn-primary">Sprawdź na żywo</button>
@@ -86,7 +151,7 @@ export default function ParentLookup() {
             <div>
               <span className="eyebrow">Kilka tatami</span>
               <h2>Sprawdź najbliższe starty na wybranym tatami</h2>
-              <p>Wybierz tatami, aby zobaczyć zawodników oczekujących na start oraz aktualne szacunki czasu.</p>
+              <p>Wybierz tatami, aby zobaczyć zawodników oczekujących na start i orientacyjny czas pozostały do rozpoczęcia.</p>
             </div>
             <label>
               Tatami
@@ -101,7 +166,7 @@ export default function ParentLookup() {
           <section className="tatami-public-list">
             <div className="tatami-public-title">
               <div><span className="eyebrow">LIVE</span><h2>{selectedMat}</h2></div>
-              <small>Aktualizacja {lastUpdate.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</small>
+              <small>Aktualizacja {lastUpdate.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</small>
             </div>
             {!matRows.length ? (
               <div className="empty-state"><div className="empty-icon">-</div><h3>Brak zaplanowanych startów</h3><p>Na tym tatami nie ma obecnie zawodników oczekujących na start.</p></div>
@@ -115,9 +180,7 @@ export default function ParentLookup() {
                       <span>{entry.competitionName} • {entry.category || 'Kategoria w przygotowaniu'}</span>
                     </div>
                     <div className="tatami-public-time">
-                      <small>Szacowany start</small>
-                      <strong>{entry.dynamicEstimate || entry.estimatedStart || '-'}</strong>
-                      {etaText(entry) && <b>{etaText(entry)}</b>}
+                      <RelativeStart entry={entry} tournament={tournament} />
                     </div>
                     <StatusBadge status={entry.liveStatus} label={entry.liveLabel} />
                   </article>
@@ -134,7 +197,7 @@ export default function ParentLookup() {
               <div className="parent-athlete-head">
                 <AthleteAvatar athlete={athlete} large />
                 <div><span className="eyebrow">{tournament.name}</span><h2>{athlete.name}</h2><p>{athlete.club || 'Klub niepodany'}</p></div>
-                <div className="live-refresh"><span className="live-dot active" />LIVE<small>{lastUpdate.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</small></div>
+                <div className="live-refresh"><span className="live-dot active" />LIVE<small>{lastUpdate.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}</small></div>
               </div>
               {!entries.length ? <div className="alert alert-info">Zawodnik jest w systemie, ale nie ma jeszcze przypisanych konkurencji.</div> : (
                 <div className="parent-entry-list">
@@ -151,9 +214,7 @@ export default function ParentLookup() {
                         <span>{entry.liveStatus === 'active' ? 'walka trwa' : entry.liveStatus === 'done' ? 'zakończono' : entry.fightsRemaining === 1 ? 'walka' : 'walk'}</span>
                       </div>
                       <div className="parent-time">
-                        <small>Szacowany start</small>
-                        <strong>{entry.dynamicEstimate || entry.estimatedStart || '-'}</strong>
-                        {etaText(entry) && <b className="eta-minutes">{etaText(entry)}</b>}
+                        <RelativeStart entry={entry} tournament={tournament} />
                       </div>
                       <StatusBadge status={entry.liveStatus} label={entry.liveLabel} />
                     </div>
